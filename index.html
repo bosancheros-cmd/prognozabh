@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrognozaBH – Fudbalske analize</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #00C57A;
+    --green-dim: #00874f;
+    --green-bg: rgba(0,197,122,0.08);
+    --red: #FF4D4D;
+    --amber: #FFB830;
+    --bg: #0a0f0d;
+    --surface: #111915;
+    --surface2: #172019;
+    --border: rgba(0,197,122,0.12);
+    --border2: rgba(255,255,255,0.06);
+    --text: #e8f0eb;
+    --muted: #6b877a;
+    --muted2: #3d5448;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,197,122,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,197,122,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { max-width: 780px; margin: 0 auto; padding: 0 1.5rem; position: relative; z-index: 1; }
+
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,15,13,0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0.85rem 0;
+  }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+    color: var(--green);
+    display: flex; align-items: center; gap: 8px;
+    text-decoration: none;
+  }
+  .logo-icon {
+    width: 28px; height: 28px;
+    border: 1.5px solid var(--green);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .nav-links { display: flex; gap: 1.5rem; }
+  .nav-links a {
+    font-size: 13px; color: var(--muted); text-decoration: none;
+    font-family: 'DM Mono', monospace;
+    transition: color 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .nav-links a:hover, .nav-links a.active { color: var(--green); }
+
+  /* HERO */
+  .hero {
+    padding: 4rem 0 2.5rem;
+    border-bottom: 1px solid var(--border2);
+    margin-bottom: 2.5rem;
+  }
+  .hero-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .hero-label::before {
+    content: '';
+    width: 24px; height: 1px;
+    background: var(--green);
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(32px, 6vw, 52px);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -1.5px;
+    margin-bottom: 1rem;
+    color: #fff;
+  }
+  h1 span { color: var(--green); }
+  .hero-sub { color: var(--muted); font-size: 15px; max-width: 480px; }
+
+  /* STATS */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border2);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 2.5rem;
+  }
+  .stat {
+    background: var(--surface);
+    padding: 1.25rem 1rem;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--green);
+    display: block;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-lbl { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  /* SECTION */
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::before { content: '//'; color: var(--green); font-family: 'DM Mono', monospace; }
+  .date-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted2);
+    border: 1px solid var(--border2);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  /* MATCH CARD */
+  .match-card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    transition: border-color 0.2s, transform 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .match-card:hover { border-color: var(--border); transform: translateY(-1px); }
+  .match-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--green), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .match-card:hover::after { opacity: 1; }
+
+  .match-meta {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .league-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .league-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
+  .match-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .teams {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .team { }
+  .team.away { text-align: right; }
+  .team-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 2px;
+  }
+  .team-form {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    display: flex; gap: 3px;
+  }
+  .team.away .team-form { justify-content: flex-end; }
+  .form-dot {
+    width: 14px; height: 14px;
+    border-radius: 3px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 8px; font-weight: 600;
+  }
+  .form-dot.w { background: rgba(0,197,122,0.2); color: var(--green); }
+  .form-dot.d { background: rgba(255,184,48,0.15); color: var(--amber); }
+  .form-dot.l { background: rgba(255,77,77,0.15); color: var(--red); }
+
+  .vs-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted2);
+    border: 1px solid var(--border2);
+    padding: 4px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  /* PROBABILITY BAR */
+  .prob-wrap { margin-bottom: 1rem; }
+  .prob-labels {
+    display: flex; justify-content: space-between;
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    color: var(--muted); margin-bottom: 5px;
+  }
+  .prob-bar {
+    height: 4px; background: var(--surface2);
+    border-radius: 2px; display: flex; overflow: hidden;
+    gap: 1px;
+  }
+  .prob-h { background: var(--green); border-radius: 2px 0 0 2px; }
+  .prob-d { background: var(--amber); }
+  .prob-a { background: var(--red); border-radius: 0 2px 2px 0; }
+
+  /* ODDS */
+  .odds { display: flex; gap: 8px; margin-bottom: 0.75rem; }
+  .odd {
+    flex: 1; text-align: center;
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 8px 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .odd:hover { border-color: var(--border); }
+  .odd.tip {
+    border-color: var(--green);
+    background: var(--green-bg);
+  }
+  .odd-name { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; display: block; margin-bottom: 3px; }
+  .odd-val { font-size: 15px; font-weight: 500; color: #fff; font-family: 'Syne', sans-serif; }
+  .odd.tip .odd-val { color: var(--green); }
+
+  .tip-row {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--green);
+    font-family: 'DM Mono', monospace;
+    border-top: 1px solid var(--border2);
+    padding-top: 0.75rem;
+  }
+  .tip-row::before { content: '→'; }
+
+  /* ANALYSIS */
+  .analysis-card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-left: 2px solid var(--green);
+    border-radius: 0 12px 12px 0;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .analysis-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px; font-weight: 600;
+    color: #fff; margin-bottom: 0.5rem;
+  }
+  .analysis-text { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+  /* ABOUT */
+  .about-section {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 2rem;
+    margin: 2.5rem 0;
+    text-align: center;
+  }
+  .about-section h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px; font-weight: 700;
+    color: #fff; margin-bottom: 0.5rem;
+  }
+  .about-section p { font-size: 13px; color: var(--muted); max-width: 480px; margin: 0 auto; }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border2);
+    padding: 2rem 0;
+    text-align: center;
+    color: var(--muted2);
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+  }
+  footer span { color: var(--muted); }
+
+  /* ANIM */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .match-card, .analysis-card, .stats, .hero {
+    animation: fadeUp 0.5s ease both;
+  }
+  .match-card:nth-child(2) { animation-delay: 0.07s; }
+  .match-card:nth-child(3) { animation-delay: 0.14s; }
+
+  /* LIVE PULSE */
+  .live-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px; color: var(--red);
+    letter-spacing: 0.05em;
+  }
+  .live-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--red);
+    animation: pulse 1.4s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  @media (max-width: 560px) {
+    .nav-links { display: none; }
+    .stats { grid-template-columns: 1fr 1fr 1fr; }
+    .stat-num { font-size: 22px; }
+    h1 { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-inner">
+    <a class="logo" href="#">
+      <div class="logo-icon">⚽</div>
+      PrognozaBH
+    </a>
+    <div class="nav-links">
+      <a href="#danas" class="active">Danas</a>
+      <a href="#analize">Analize</a>
+      <a href="#o-nama">O nama</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <section class="hero">
+    <div class="hero-label">Stručne fudbalske prognoze</div>
+    <h1>Pametne analize.<br><span>Svaki dan.</span></h1>
+    <p class="hero-sub">Detaljne prognoze za najvažnije fudbalske mečeve, besplatno i bez registracije.</p>
+  </section>
+
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-num">87%</span>
+      <span class="stat-lbl">uspješnost</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">124</span>
+      <span class="stat-lbl">prognoza</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">3</span>
+      <span class="stat-lbl">tipovi danas</span>
+    </div>
+  </div>
+
+  <section id="danas">
+    <div class="section-head">
+      <div class="section-title">Prognoze danas</div>
+      <div class="date-badge" id="todayDate"></div>
+    </div>
+
+    <!-- MATCH 1 -->
+    <div class="match-card">
+      <div class="match-meta">
+        <span class="league-tag"><span class="league-dot"></span> Premier liga (ENG)</span>
+        <span class="match-time">20:45</span>
+      </div>
+      <div class="teams">
+        <div class="team home">
+          <div class="team-name">Arsenal</div>
+          <div class="team-form">
+            <span class="form-dot w">P</span>
+            <span class="form-dot w">P</span>
+            <span class="form-dot w">P</span>
+            <span class="form-dot d">R</span>
+            <span class="form-dot w">P</span>
+          </div>
+        </div>
+        <div class="vs-badge">vs</div>
+        <div class="team away">
+          <div class="team-name">Chelsea</div>
+          <div class="team-form">
+            <span class="form-dot w">P</span>
+            <span class="form-dot l">P</span>
+            <span class="form-dot w">P</span>
+            <span class="form-dot l">P</span>
+            <span class="form-dot l">P</span>
+          </div>
+        </div>
+      </div>
+      <div class="prob-wrap">
+        <div class="prob-labels">
+          <span>Arsenal 58%</span>
+          <span>Remi 22%</span>
+          <span>Chelsea 20%</span>
+        </div>
+        <div class="prob-bar">
+          <div class="prob-h" style="width:58%"></div>
+          <div class="prob-d" style="width:22%"></div>
+          <div class="prob-a" style="width:20%"></div>
+        </div>
+      </div>
+      <div class="odds">
+        <div class="odd tip">
+          <span class="odd-name">1 — domaćin</span>
+          <span class="odd-val">1.75</span>
+        </div>
+        <div class="odd">
+          <span class="odd-name">X — remi</span>
+          <span class="odd-val">3.60</span>
+        </div>
+        <div class="odd">
+          <span class="odd-name">2 — gost</span>
+          <span class="odd-val">4.20</span>
+        </div>
+      </div>
+      <div class="tip-row">Tip: Arsenal pobjeda (1) @ 1.75</div>
+    </div>
+
+    <!-- MATCH 2 -->
+    <div class="match-card">
+      <div class="match-meta">
+        <span class="league-tag"><span class="league-dot"></span> La Liga (ESP)</span>
+        <span class="match-time">21:00</span>
+      </div>
+      <div class="teams">
+        <div class="team home">
+          <div class="team-name">Barcelona</div>
+          <div class="team-form">
+            <span class="form-dot w">P</span>
+            <span class="form-dot w">P</span>
+            <span class="form-dot w">P</span>
+            <span class="form-dot w">P</span>
+            <span class="form-dot w">P</span>
+          </div>
+        </div>
+        <div class="vs-badge">vs</div>
+        <div class="team away">
+          <div class="team-name">Atletico</div>
+          <div class="team-form">
+            <span class="form-dot d">R</span>
+            <span class="form-dot w">P</span>
+            <span class="form-dot w">P</span>
+            <span class="form-dot l">P</span>
+            <span class="form-dot w">P</span>
+          </div>
+        </div>
+      </div>
+      <div class="prob-wrap">
+        <div class="prob-labels">
+          <span>Barcelona 52%</span>
+          <span>Remi 28%</span>
+          <span>Atletico 20%</span>
+        </div>
+        <div class="prob-bar">
+          <div class="prob-h" style="width:52%"></div>
+          <div class="prob-d" style="width:28%"></div>
+          <div class="prob-a" style="width:20%"></div>
+        </div>
+      </div>
+      <div class="odds">
+        <div class="odd">
+          <span class="odd-name">1 — domaćin</span>
+          <span class="odd-val">2.10</span>
+        </div>
+        <div class="odd">
+          <span class="odd-name">X — remi</span>
+          <span class="odd-val">3.40</span>
+        </div>
+        <div class="odd tip">
+          <span class="odd-name">GG — oba daju gol</span>
+          <span class="odd-val">1.85</span>
+        </div>
+      </div>
+      <div class="tip-row">Tip: Oba daju gol (GG) @ 1.85</div>
+    </div>
+
+    <!-- MATCH 3 -->
+    <div class="match-card">
+      <div class="match-meta">
+        <span class="league-tag"><span class="league-dot"></span> Bundesliga (GER)</span>
+        <span class="match-time">18:30</span>
+      </div>
+      <div class="teams">
+        <div class="team home">
+          <div class="team-name">Bayern</div>
+          <div class="team-form">
+            <span class="form-dot w">P</span>
+            <span class="form-dot w">P</span>
+            <span class="form-dot d">R</span>
+            <span class="form-dot w">P</span>
+            <span class="form-dot w">P</span>
+          </div>
+        </div>
+        <div class="vs-badge">vs</div>
+        <div class="team away">
+          <div class="team-name">Dortmund</div>
+          <div class="team-form">
+            <span class="form-dot w">P</span>
+            <span class="form-dot l">P</span>
+            <span class="form-dot d">R</span>
+            <span class="form-dot l">P</span>
+            <span class="form-dot w">P</span>
+          </div>
+        </div>
+      </div>
+      <div class="prob-wrap">
+        <div class="prob-labels">
+          <span>Bayern 61%</span>
+          <span>Remi 20%</span>
+          <span>Dortmund 19%</span>
+        </div>
+        <div class="prob-bar">
+          <div class="prob-h" style="width:61%"></div>
+          <div class="prob-d" style="width:20%"></div>
+          <div class="prob-a" style="width:19%"></div>
+        </div>
+      </div>
+      <div class="odds">
+        <div class="odd tip">
+          <span class="odd-name">1 — domaćin</span>
+          <span class="odd-val">1.55</span>
+        </div>
+        <div class="odd">
+          <span class="odd-name">X — remi</span>
+          <span class="odd-val">4.10</span>
+        </div>
+        <div class="odd">
+          <span class="odd-name">2 — gost</span>
+          <span class="odd-val">5.20</span>
+        </div>
+      </div>
+      <div class="tip-row">Tip: Bayern pobjeda (1) @ 1.55</div>
+    </div>
+  </section>
+
+  <section id="analize" style="margin-top: 2.5rem;">
+    <div class="section-head">
+      <div class="section-title">Analiza dana</div>
+    </div>
+
+    <div class="analysis-card">
+      <div class="analysis-title">Arsenal vs Chelsea — zašto Arsenal?</div>
+      <div class="analysis-text">
+        Arsenal je dominantan na svom terenu u posljednjih 8 utakmica (6 pobjeda, 1 remi, 1 poraz). Chelsea pati od problema u odbrani — primili su gol u 9 od posljednjih 10 gostujućih mečeva. Teren, forma i motivacija (borba za titulu) idu u prilog domaćinu. Kvota od 1.75 nudi solidnu vrijednost.
+      </div>
+    </div>
+
+    <div class="analysis-card">
+      <div class="analysis-title">Barcelona vs Atletico — zašto GG?</div>
+      <div class="analysis-text">
+        Barcelona ima napad u odličnoj formi (prosječno 2.4 gola po meču), dok Atletico tradicionalno igra agresivno u gostima zbog rivalstva. Posljednjih 5 međusobnih dvoboja završilo je s oba tima na tabeli strijelaca. Kvota 1.85 je izvrsna vrijednost.
+      </div>
+    </div>
+  </section>
+
+  <section id="o-nama">
+    <div class="about-section">
+      <h2>O PrognozaBH</h2>
+      <p>Analiziramo mečeve koristeći statističke podatke, formu timova i historijske rezultate. Sve prognoze su besplatne — bez registracije, bez skrivenih troškova.</p>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>© 2025 <span>PrognozaBH</span> — Prognoze su isključivo informativnog karaktera.</p>
+    <p style="margin-top:6px">Klađenje može biti štetno. Igraj odgovorno.</p>
+  </div>
+</footer>
+
+<script>
+  const d = new Date();
+  const opts = { day: 'numeric', month: 'long', year: 'numeric' };
+  document.getElementById('todayDate').textContent = d.toLocaleDateString('bs-BA', opts);
+</script>
+
+</body>
+</html>
